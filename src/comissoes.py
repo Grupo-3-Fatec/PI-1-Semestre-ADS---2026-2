@@ -10,13 +10,19 @@ def verifica_atendentes(contratos: pd.DataFrame, taxa_margem: float, taxa_port: 
     analise = contratos[['Atendente','NumeroProposta','PropostaTipo','ValorContrato','ValorTroco','TaxaPorc']]
 
     # = FAZENDO A VERIFICACAO =
-    analise_margem = analise[(analise['PropostaTipo'] == 'MARGEM') & (analise['TaxaPorc'] > taxa_margem)]
-    analise_port = analise[(analise['PropostaTipo'] == 'REFIN DA PORTABILIDADE') & (analise['TaxaPorc'] > taxa_port)]
+    # A taxa informada é mínima: contratos exatamente no limite também são elegíveis.
+    analise_margem = analise[(analise['PropostaTipo'] == 'MARGEM') & (analise['TaxaPorc'] >= taxa_margem)]
+    analise_port = analise[(analise['PropostaTipo'] == 'REFIN DA PORTABILIDADE') & (analise['TaxaPorc'] >= taxa_port)]
 
     # = JUNTANDO A DF MARGEM E PORT =
     return analise_margem.merge(analise_port, how='outer')
 
-def comissao_atendente(contratos: pd.DataFrame, atendentes: pd.DataFrame):
+def comissao_atendente(
+    contratos: pd.DataFrame,
+    atendentes: pd.DataFrame,
+    coef_margem: float,
+    coef_port: float,
+):
     # = PLANILHA DE COMISSÃO DOS ATENDENTES =
     planilha_comissoes = atendentes
 
@@ -29,7 +35,7 @@ def comissao_atendente(contratos: pd.DataFrame, atendentes: pd.DataFrame):
     analise_margem = analise_margem[analise_margem['Atendente'].isin(atd_margem)]
 
     # = Calculando a Comissão da Margem e Colocando num DF =
-    analise_margem['ValorTroco'] = analise_margem['ValorTroco'] * analise_margem['TaxaPorc']
+    analise_margem['ValorTroco'] = analise_margem['ValorTroco'] * coef_margem
     comissao_margem = analise_margem.groupby('Atendente')['ValorTroco'].sum().reset_index()
     comissao_margem['ValorTroco'] = comissao_margem['ValorTroco'].round(2)
     comissao_margem.rename(columns={'ValorTroco': 'ComissaoMargem'}, inplace=True)
@@ -43,7 +49,7 @@ def comissao_atendente(contratos: pd.DataFrame, atendentes: pd.DataFrame):
     analise_port = analise_port[analise_port['Atendente'].isin(atd_port)]
 
     # = Calculando a Comissão da Margem e Colocando num DF =
-    analise_port['ValorContrato'] = analise_port['ValorContrato'] * analise_port['TaxaPorc']
+    analise_port['ValorContrato'] = analise_port['ValorContrato'] * coef_port
     comissao_port = analise_port.groupby('Atendente')['ValorContrato'].sum().reset_index()
     comissao_port['ValorContrato'] = comissao_port['ValorContrato'].round(2)
     comissao_port.rename(columns={'ValorContrato': 'ComissaoPortabilidade'}, inplace=True)
@@ -76,19 +82,28 @@ def verifica_loja(contratos: pd.DataFrame, taxa_margem: float, taxa_port: float)
 
     return contratos
 
-def comissao_loja(contratos: pd.DataFrame, taxa_margem_loja: float, taxa_port_loja: float) -> pd.DataFrame:
+def comissao_loja(contratos: pd.DataFrame, coef_margem_loja: float, coef_port_loja: float) -> pd.DataFrame:
     """Retorna uma planilha com os contratos comissionaveis e seus
     valores de comissao da loja. Cada contrato aparece com seu valor de comissao"""
 
-    #cria duas novas colunas e pra cada uma ela aplica a porcentagem de comissao no valor a ser calculado
-    contratos['ComissãoPort'] = contratos['ValorContrato']
-    contratos['ComissãoMargem'] = contratos['ValorTroco']
+    # Trabalha em uma cópia e mantém zero na comissão que não se aplica ao tipo.
+    contratos = contratos.copy()
+    contratos['ComissãoPort'] = 0.0
+    contratos['ComissãoMargem'] = 0.0
 
-    contratos.loc[contratos['PropostaTipo'] == 'REFIN DA PORTABILIDADE', 'ComissãoPort'] = contratos['ComissãoPort'] * taxa_port_loja
-    contratos.loc[contratos['PropostaTipo'] == 'MARGEM', 'ComissãoMargem'] = contratos['ComissãoMargem'] * taxa_margem_loja
+    eh_portabilidade = contratos['PropostaTipo'] == 'REFIN DA PORTABILIDADE'
+    eh_margem = contratos['PropostaTipo'] == 'MARGEM'
+
+    contratos.loc[eh_portabilidade, 'ComissãoPort'] = (
+        contratos.loc[eh_portabilidade, 'ValorContrato'] * coef_port_loja
+    )
+    contratos.loc[eh_margem, 'ComissãoMargem'] = (
+        contratos.loc[eh_margem, 'ValorTroco'] * coef_margem_loja
+    )
 
     contratos['ComissãoMargem'] = contratos['ComissãoMargem'].fillna(0)
     contratos['ComissãoPort'] = contratos['ComissãoPort'].fillna(0)
+    contratos[['Atendente', 'PropostaTipo', 'NumeroProposta', 'ValorContrato', 'ComissãoPort', 'ComissãoMargem']].to_excel('teste.xlsx')
 
     return contratos[['Atendente', 'PropostaTipo', 'NumeroProposta', 'ValorContrato', 'ComissãoPort', 'ComissãoMargem']]
 

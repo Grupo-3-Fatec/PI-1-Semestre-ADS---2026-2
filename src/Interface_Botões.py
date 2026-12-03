@@ -26,13 +26,13 @@ def criar_botoes():
 
     botoes.add(
         InlineKeyboardButton(
-            "Contratos Elegíveis",
+            "Contratos Elegíveis Para Comissionamento",
             callback_data="elegiveis"
         )
     )
     botoes.add(
             InlineKeyboardButton(
-                "Contratos Não Elegíveis",
+                "Contratos Não Elegíveis Para Comissionamento",
                 callback_data="nao_elegiveis"
             )
         )

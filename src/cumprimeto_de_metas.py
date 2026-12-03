@@ -11,7 +11,7 @@ def cumprimento_metas(df_tratada, meta_geral_margem, meta_geral_portabilidade):
 
     # = Associando Atendentes =
     planilha_metas['Atendente'] = analise['Atendente'].unique()
-    numero_atendentes = analise['Atendente'].count()
+    numero_atendentes = analise['Atendente'].nunique()
 
     # = Delimitando Meta da Portabilidade =
     meta_portabilidade = meta_geral_portabilidade / numero_atendentes
@@ -20,8 +20,20 @@ def cumprimento_metas(df_tratada, meta_geral_margem, meta_geral_portabilidade):
     meta_margem = meta_geral_margem / numero_atendentes
 
     # = Calculando Vendas de cada Tipo =
-    vendas_portabilidade = analise[analise['PropostaTipo'] == 'REFIN DA PORTABILIDADE'].groupby('Atendente')['ValorContrato'].sum().values
-    vendas_margem = analise[analise['PropostaTipo'] == 'MARGEM'].groupby('Atendente')['ValorTroco'].sum().values
+    vendas_portabilidade = (
+        analise[analise['PropostaTipo'] == 'REFIN DA PORTABILIDADE']
+        .groupby('Atendente')['ValorContrato']
+        .sum()
+        .reindex(planilha_metas['Atendente'], fill_value=0)
+        .to_numpy()
+    )
+    vendas_margem = (
+        analise[analise['PropostaTipo'] == 'MARGEM']
+        .groupby('Atendente')['ValorTroco']
+        .sum()
+        .reindex(planilha_metas['Atendente'], fill_value=0)
+        .to_numpy()
+    )
 
     # = Preenchendo Tabela de Retorno =
     planilha_metas['ValorVendasPortabilidade'] = vendas_portabilidade.round(2)

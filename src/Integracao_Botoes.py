@@ -52,7 +52,7 @@ def tamanho_coluna(caminho):
 def Contratos_elegiveis(message):
     bot.send_message(
         message.chat.id,
-        "Você selecionou: Contratos Elegíveis."
+        "Você selecionou: Contratos Elegíveis Para Comissionamento."
         )
     resultado = contrato_elegivel(tratamento(), True)
     #Comando para enviar o arquivo em csv antigamente
@@ -63,7 +63,7 @@ def Contratos_elegiveis(message):
 def Contratos_nao_elegiveis(message):
     bot.send_message(
         message.chat.id,
-        "Você selecionou: Contratos Não Elegíveis."
+        "Você selecionou: Contratos Não Elegíveis Para Comissionamento."
     )
     resultado = contrato_elegivel(tratamento(), False)
     salvar_dataframe_csv(resultado, 'Contratos_nao_elegiveis.xlsx')

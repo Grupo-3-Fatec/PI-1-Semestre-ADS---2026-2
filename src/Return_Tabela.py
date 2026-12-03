@@ -4,8 +4,6 @@ from openpyxl.utils import get_column_letter
 from planilha_desserializada import df_dess
 
 #== CRIA UM DATAFRAME COM O ARQUIVO CSV SERIALIZADO ==#
-df = pd.read_csv('data/data_tratada.csv', sep = ';')
-
 def salvar_dataframe_csv(Dataframe, nome_arquivo):
     #== Devolve planilha em um arquivo excel ==#
     
